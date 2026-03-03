@@ -1,0 +1,95 @@
+{
+  "projectType": "framework",
+  "projectName": "ION Career",
+  "projectDescription": "A Frappe framework app that extends ERPNext with dynamic job application screening and intelligent applicant scoring.",
+  "theme": "linden",
+  "primaryColor": "#2563eb",
+  "lightColor": "#60a5fa",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/doctypes",
+              "concepts/scoring-system"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/job-question-sets",
+              "features/dynamic-web-forms",
+              "features/applicant-scoring",
+              "features/custom-fields"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/creating-question-sets",
+              "guides/configuring-job-openings",
+              "guides/customizing-web-forms",
+              "guides/integration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API",
+            "pages": [
+              "api/overview",
+              "api/get-job-questions"
+            ]
+          },
+          {
+            "group": "Hooks & Handlers",
+            "pages": [
+              "api/hooks",
+              "api/handlers"
+            ]
+          },
+          {
+            "group": "DocTypes",
+            "pages": [
+              "api/doctypes/job-question-set",
+              "api/doctypes/job-question",
+              "api/doctypes/job-applicant-question-answer"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Dynamic job screening questions",
+    "Automated applicant scoring",
+    "Custom web form integration",
+    "Job Opening extensions",
+    "Flexible question sets",
+    "Real-time validation"
+  ],
+  "publicApiSurface": [
+    "get_job_questions(job_opening)",
+    "process_job_questions(doc, method)",
+    "Job Question Set DocType",
+    "Job Question DocType",
+    "Job Applicant Question Answer DocType",
+    "ION Job Application Web Form"
+  ]
+}

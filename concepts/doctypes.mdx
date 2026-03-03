@@ -1,0 +1,300 @@
+---
+title: "DocType System"
+description: "Understanding ION Career's custom DocTypes and data structure"
+---
+
+## DocType Overview
+
+ION Career introduces three custom DocTypes that work together to create a flexible job screening questionnaire system. These DocTypes integrate with ERPNext's existing Job Opening and Job Applicant DocTypes.
+
+## Job Question Set
+
+The Job Question Set is a container DocType that groups related screening questions together.
+
+### Structure
+
+```json
+{
+  "name": "Job Question Set",
+  "module": "ION Career",
+  "naming_rule": "By fieldname",
+  "autoname": "field:title"
+}
+```
+
+### Fields
+
+<ParamField path="title" type="Data" required>
+  Unique title for the question set
+</ParamField>
+
+<ParamField path="questions" type="Table">
+  Child table containing Job Question records
+</ParamField>
+
+### Usage Example
+
+Create a question set for software engineering roles:
+
+```python
+qset = frappe.get_doc({
+    "doctype": "Job Question Set",
+    "title": "Software Engineer Screening",
+    "questions": [
+        {
+            "question": "Do you have experience with Python?",
+            "fieldname": "python_exp",
+            "required": 1,
+            "order": 1
+        },
+        {
+            "question": "Are you familiar with Frappe Framework?",
+            "fieldname": "frappe_exp",
+            "required": 0,
+            "order": 2
+        }
+    ]
+})
+qset.insert()
+```
+
+## Job Question
+
+Job Question is a child DocType (table) that defines individual screening questions within a question set.
+
+### Structure
+
+```json
+{
+  "name": "Job Question",
+  "module": "ION Career",
+  "istable": 1,
+  "editable_grid": 1
+}
+```
+
+<Info>
+The `istable: 1` property marks this as a child DocType that can only exist within a parent document.
+</Info>
+
+### Fields
+
+<ParamField path="question" type="Data" required>
+  The question text displayed to applicants
+</ParamField>
+
+<ParamField path="fieldname" type="Data">
+  Unique identifier for the question (auto-generated, hidden from user)
+</ParamField>
+
+<ParamField path="input_type" type="Select" default="Select">
+  Type of input control (Checkbox or Select)
+</ParamField>
+
+<ParamField path="required" type="Check" default="0">
+  Whether the question must be answered
+</ParamField>
+
+<ParamField path="order" type="Int">
+  Display order of the question
+</ParamField>
+
+### Field Configuration
+
+Notice that several fields are marked as `hidden` and `read_only`:
+
+```json job_question.json
+{
+  "fieldname": "fieldname",
+  "fieldtype": "Data",
+  "hidden": 1,
+  "label": "Fieldname",
+  "read_only": 1
+}
+```
+
+This allows the system to auto-generate field names while keeping the interface clean for admins.
+
+## Job Applicant Question Answer
+
+This child DocType stores individual answers from applicants, creating a structured record of their responses.
+
+### Structure
+
+```json
+{
+  "name": "Job Applicant Question Answer",
+  "module": "ION Career",
+  "istable": 1,
+  "editable_grid": 1
+}
+```
+
+### Fields
+
+<ParamField path="question" type="Data">
+  The question text (copied from Job Question)
+</ParamField>
+
+<ParamField path="fieldname" type="Data">
+  The question's fieldname identifier
+</ParamField>
+
+<ParamField path="answer" type="Data">
+  The applicant's answer (typically "Yes" or "No")
+</ParamField>
+
+<ParamField path="job_opening" type="Link" options="Job Opening">
+  Reference to the job opening being applied for
+</ParamField>
+
+### Answer Processing
+
+Answers are created automatically by the `process_job_questions()` handler:
+
+```python handlers.py
+for q in qset.questions:
+    doc.append("custom_question_answers", {
+        "question": q.question,
+        "fieldname": q.fieldname,
+        "answer": answers.get(q.fieldname),
+        "job_opening": job_opening
+    })
+```
+
+## Relationship with ERPNext DocTypes
+
+### Job Opening Extension
+
+ION Career adds a custom field to link question sets:
+
+```json custom_field.json
+{
+  "dt": "Job Opening",
+  "fieldname": "custom_job_question_set",
+  "fieldtype": "Link",
+  "label": "Job Question Set",
+  "options": "Job Question Set",
+  "reqd": 1,
+  "insert_after": "designation"
+}
+```
+
+<Note>
+The `reqd: 1` setting makes it mandatory to select a question set when creating a job opening.
+</Note>
+
+### Job Applicant Extension
+
+Multiple custom fields are added to Job Applicant:
+
+<AccordionGroup>
+  <Accordion title="custom_score (Data)">
+    Read-only field displaying the calculated score (0-10).
+    
+    ```json
+    {
+      "fieldname": "custom_score",
+      "fieldtype": "Data",
+      "label": "Score",
+      "read_only": 1,
+      "insert_after": "applicant_rating"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="custom_job_question_answers (Text)">
+    Hidden field storing raw JSON answers from the web form.
+    
+    ```json
+    {
+      "fieldname": "custom_job_question_answers",
+      "fieldtype": "Text",
+      "label": "Job Question Answers",
+      "hidden": 1
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="custom_question_answers (Table)">
+    Table field displaying structured answer records.
+    
+    ```json
+    {
+      "fieldname": "custom_question_answers",
+      "fieldtype": "Table",
+      "label": "Question Answers",
+      "options": "Job Applicant Question Answer"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="custom_questions (Tab Break)">
+    UI element creating a dedicated tab for viewing questions and answers.
+    
+    ```json
+    {
+      "fieldname": "custom_questions",
+      "fieldtype": "Tab Break",
+      "label": "Questions",
+      "insert_after": "upper_range"
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Data Flow Between DocTypes
+
+```mermaid
+graph TD
+    A[Job Question Set] -->|contains| B[Job Question]
+    C[Job Opening] -->|links to| A
+    D[Job Applicant] -->|applies to| C
+    D -->|stores JSON| E[custom_job_question_answers]
+    D -->|stores structured| F[Job Applicant Question Answer]
+    B -->|defines| F
+```
+
+## Permissions
+
+<CardGroup cols={2}>
+  <Card title="Job Question Set" icon="lock">
+    Only **System Manager** role has full CRUD permissions
+  </Card>
+  <Card title="Job Question" icon="lock-open">
+    Inherits permissions from parent (Job Question Set)
+  </Card>
+  <Card title="Job Applicant Question Answer" icon="lock-open">
+    Inherits permissions from parent (Job Applicant)
+  </Card>
+</CardGroup>
+
+<Warning>
+Child DocTypes (istable: 1) don't have independent permissions. They inherit from their parent document.
+</Warning>
+
+## API Methods
+
+The `api.py` module provides whitelisted methods for web form integration:
+
+```python api.py
+@frappe.whitelist()
+def get_job_questions(job_opening):
+    """Fetch questions for a specific job opening"""
+    jo = frappe.get_doc("Job Opening", job_opening)
+    qset_name = jo.custom_job_question_set
+    
+    if not qset_name:
+        return []
+    
+    qset = frappe.get_doc("Job Question Set", qset_name)
+    
+    return [{
+        "question": q.question,
+        "fieldname": q.fieldname,
+        "input_type": q.input_type,
+        "required": q.required
+    } for q in qset.questions]
+```
+
+This API allows the job application web form to dynamically load questions based on the selected job opening.

@@ -1,0 +1,357 @@
+---
+title: Custom Field Extensions
+description: Custom fields added to Job Opening and Job Applicant doctypes
+---
+
+## Overview
+
+ION Career extends Frappe's standard recruitment doctypes with custom fields to support screening questions, applicant scoring, and answer storage.
+
+<Info>
+All custom fields are defined in `ion_career/fixtures/custom_field.json`
+</Info>
+
+## Job Opening Extensions
+
+The Job Opening doctype receives one custom field:
+
+### Job Question Set
+
+<ParamField path="custom_job_question_set" type="Link" required>
+  Links to the Job Question Set doctype. This field:
+  - Is inserted after the `designation` field
+  - Is required (`reqd: 1`) - you must select a question set
+  - Links to "Job Question Set" doctype
+  - Allows you to select which screening questions to ask applicants
+  
+  Defined in `custom_field.json:1-58`
+</ParamField>
+
+### Usage
+
+When creating a Job Opening:
+
+<Steps>
+  <Step title="Fill Basic Details">
+    Enter job title, designation, company, etc.
+  </Step>
+  
+  <Step title="Select Question Set">
+    Choose an existing Job Question Set from the dropdown. This is required.
+  </Step>
+  
+  <Step title="Publish">
+    Once published, applicants will see questions from the selected set on the web form.
+  </Step>
+</Steps>
+
+<Warning>
+You cannot publish a Job Opening without selecting a question set, as this field is required.
+</Warning>
+
+## Job Applicant Extensions
+
+The Job Applicant doctype receives seven custom fields organized into a dedicated tab:
+
+### Questions Tab
+
+<ParamField path="custom_questions" type="Tab Break">
+  Creates a new "Questions" tab in the Job Applicant form.
+  
+  Inserted after `upper_range`.
+  
+  Defined in `custom_field.json:173-229`
+</ParamField>
+
+All question-related fields appear under this tab.
+
+### Section Break
+
+<ParamField path="custom_section_break_msyzp" type="Section Break">
+  Provides visual separation within the Questions tab.
+  
+  Inserted after `custom_questions` tab.
+  
+  Defined in `custom_field.json:116-172`
+</ParamField>
+
+### Score Field
+
+<ParamField path="custom_score" type="Data" readOnly>
+  Displays the automatically calculated applicant score based on screening question answers.
+  
+  **Properties**:
+  - Read-only - automatically calculated, users cannot edit
+  - Translatable
+  - Inserted after `applicant_rating`
+  - Appears in the main details section (not in Questions tab)
+  
+  **Calculation**: See [Applicant Scoring](/features/applicant-scoring) for details.
+  
+  Defined in `custom_field.json:59-115`
+</ParamField>
+
+### Job Question Answers (JSON)
+
+<ParamField path="custom_job_question_answers" type="Text" hidden>
+  Stores raw question answers in JSON format.
+  
+  **Properties**:
+  - Hidden from UI
+  - Contains JSON string like: `{"field_abc": "Yes", "field_def": "No"}`
+  - Used for score calculation and server-side processing
+  - Populated automatically by the web form
+  
+  **Example**:
+  ```json
+  {
+    "field_abc123": "Yes",
+    "field_def456": "No",
+    "field_ghi789": "Yes"
+  }
+  ```
+  
+  Defined in `custom_field.json:230-286`
+</ParamField>
+
+### Question Answers (Table)
+
+<ParamField path="custom_question_answers" type="Table">
+  Displays question answers in a human-readable table format.
+  
+  **Properties**:
+  - Links to "Job Applicant Question Answer" child doctype
+  - Shows question text, fieldname, answer, and job opening
+  - Populated automatically by the `process_job_questions` handler
+  - Visible in the Questions tab
+  
+  **Columns**:
+  - Question
+  - Fieldname
+  - Answer
+  - Job Opening
+  
+  Defined in `custom_field.json:287-343`
+</ParamField>
+
+### Questions HTML Display
+
+<ParamField path="custom_questions_html" type="HTML">
+  HTML field for custom rendering of questions and answers.
+  
+  **Properties**:
+  - Can be used for custom visualizations
+  - Inserted after `custom_question_answers` table
+  - Currently unused by default (available for customization)
+  
+  Defined in `custom_field.json:344-400`
+</ParamField>
+
+## Field Insertion Order
+
+The fields are inserted in a specific order to create a logical flow:
+
+<Steps>
+  <Step title="Job Opening Section">
+    1. Standard fields (job title, company, etc.)
+    2. `designation`
+    3. **`custom_job_question_set`** ← Custom field
+  </Step>
+  
+  <Step title="Job Applicant - Main Form">
+    1. Standard fields (name, email, etc.)
+    2. `applicant_rating`
+    3. **`custom_score`** ← Custom field (visible)
+    4. More standard fields...
+    5. `upper_range`
+  </Step>
+  
+  <Step title="Job Applicant - Questions Tab">
+    6. **`custom_questions`** ← Tab break
+    7. **`custom_section_break_msyzp`** ← Section
+    8. **`custom_job_question_answers`** ← Hidden JSON
+    9. **`custom_question_answers`** ← Visible table
+    10. **`custom_questions_html`** ← HTML field
+  </Step>
+</Steps>
+
+## Custom Field Properties Reference
+
+All custom fields share these common properties:
+
+<ResponseField name="doctype" type="string">
+  Always "Custom Field"
+</ResponseField>
+
+<ResponseField name="dt" type="string">
+  Target doctype: "Job Opening" or "Job Applicant"
+</ResponseField>
+
+<ResponseField name="module" type="string">
+  Always "ION Career"
+</ResponseField>
+
+<ResponseField name="is_system_generated" type="boolean">
+  Always `false` - these are custom, not auto-generated
+</ResponseField>
+
+<ResponseField name="insert_after" type="string">
+  The field after which this custom field should be inserted
+</ResponseField>
+
+## Data Flow
+
+```mermaid
+graph TD
+    A[Job Opening] -->|custom_job_question_set| B[Job Question Set]
+    B -->|questions| C[Web Form]
+    C -->|answers| D[custom_job_question_answers JSON]
+    D -->|processed by| E[handlers.process_job_questions]
+    E -->|populates| F[custom_question_answers Table]
+    E -->|calculates| G[custom_score]
+    F -->|displays in| H[Questions Tab]
+    G -->|shows in| I[Main Form]
+```
+
+## Accessing Custom Fields
+
+### In Python
+
+```python
+import frappe
+
+# Get question set from job opening
+job_opening = frappe.get_doc("Job Opening", "Software Engineer")
+question_set = job_opening.custom_job_question_set
+
+# Get applicant score
+applicant = frappe.get_doc("Job Applicant", "APP-001")
+score = applicant.custom_score
+
+# Get question answers
+answers_json = applicant.custom_job_question_answers
+answers_table = applicant.custom_question_answers
+
+for row in answers_table:
+    print(f"{row.question}: {row.answer}")
+```
+
+### In JavaScript
+
+```javascript
+// In Job Opening form
+frappe.ui.form.on('Job Opening', {
+    custom_job_question_set: function(frm) {
+        console.log('Selected question set:', frm.doc.custom_job_question_set);
+    }
+});
+
+// In Job Applicant form
+frappe.ui.form.on('Job Applicant', {
+    refresh: function(frm) {
+        console.log('Applicant score:', frm.doc.custom_score);
+    }
+});
+```
+
+### In Reports
+
+```sql
+-- Job openings with their question sets
+SELECT 
+    name,
+    job_title,
+    custom_job_question_set
+FROM `tabJob Opening`
+WHERE status = 'Open';
+
+-- Applicants with scores
+SELECT 
+    name,
+    applicant_name,
+    job_title,
+    custom_score,
+    applicant_rating
+FROM `tabJob Applicant`
+ORDER BY CAST(custom_score AS DECIMAL) DESC;
+```
+
+## Permissions
+
+Custom fields inherit permissions from their parent doctype:
+
+- **Job Opening**: Controlled by Job Opening doctype permissions
+- **Job Applicant**: Controlled by Job Applicant doctype permissions
+
+<Note>
+The `custom_score` field is read-only, so even users with write permissions on Job Applicant cannot manually edit scores.
+</Note>
+
+## Migration and Installation
+
+These custom fields are installed automatically via fixtures when you:
+
+1. Install the ION Career app
+2. Run `bench migrate`
+
+```bash
+bench install-app ion_career
+# Custom fields are created automatically
+```
+
+<Warning>
+If you uninstall the app, custom fields will be removed and all data in those fields will be lost.
+</Warning>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Don't Modify Field Names" icon="ban">
+    Changing fieldnames will break the integration between web forms and scoring logic
+  </Card>
+  
+  <Card title="Backup Before Changes" icon="floppy-disk">
+    Always backup your site before making changes to custom field definitions
+  </Card>
+  
+  <Card title="Test in Development" icon="flask">
+    Test custom field changes in a development environment first
+  </Card>
+  
+  <Card title="Document Customizations" icon="book">
+    If you extend these fields, document your changes for future reference
+  </Card>
+</CardGroup>
+
+## Extending Custom Fields
+
+You can add more custom fields to support additional features:
+
+### Example: Adding Interview Score
+
+```json
+{
+  "dt": "Job Applicant",
+  "fieldname": "custom_interview_score",
+  "fieldtype": "Float",
+  "label": "Interview Score",
+  "insert_after": "custom_score",
+  "precision": 2
+}
+```
+
+### Example: Adding Question Notes
+
+```json
+{
+  "dt": "Job Applicant",
+  "fieldname": "custom_screening_notes",
+  "fieldtype": "Text Editor",
+  "label": "Screening Notes",
+  "insert_after": "custom_questions_html"
+}
+```
+
+<Tip>
+When adding custom fields programmatically, use `frappe.get_doc()` with the Custom Field doctype or add them to your app's fixtures.
+</Tip>

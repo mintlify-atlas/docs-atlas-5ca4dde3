@@ -1,0 +1,101 @@
+---
+title: Creating Question Sets
+description: Learn how to create and configure question sets for job openings in ION Career
+---
+
+Question sets allow you to define screening questions that will be displayed to job applicants during the application process. Each question set can contain multiple questions with customizable properties.
+
+<Steps>
+
+### Navigate to Job Question Set
+
+1. Go to the **ION Career** module in your ERPNext workspace
+2. Click on **Job Question Set** in the sidebar
+3. Click the **New** button to create a new question set
+
+### Enter Basic Information
+
+Provide a descriptive title for your question set:
+
+- **Title**: Enter a unique name (e.g., "Software Developer Screening Questions")
+- This title will be used to identify the question set when linking it to job openings
+
+<Note>
+The title must be unique across all question sets in your system.
+</Note>
+
+### Add Questions
+
+In the **Questions** table, add your screening questions:
+
+1. Click **Add Row** to create a new question
+2. Enter the question text in the **Question** field
+3. Configure question properties:
+   - **Required**: Check this box to make the question mandatory
+   - **Order**: Set a numeric value to control the display order (lower numbers appear first)
+
+<Info>
+The **fieldname** and **input_type** fields are automatically generated and should not be modified manually.
+</Info>
+
+### Example Question Configuration
+
+```text
+Question 1:
+  Question: "Do you have experience with Python?"
+  Required: ✓
+  Order: 1
+
+Question 2:
+  Question: "Are you authorized to work in the United States?"
+  Required: ✓
+  Order: 2
+
+Question 3:
+  Question: "Can you start within 2 weeks?"
+  Required: ✗
+  Order: 3
+```
+
+### Save the Question Set
+
+1. Review all questions to ensure they're correctly configured
+2. Click **Save** to create the question set
+3. The question set is now ready to be linked to job openings
+
+</Steps>
+
+## Question Properties
+
+<AccordionGroup>
+  <Accordion title="Question Field" icon="circle-question">
+    The main question text that will be displayed to applicants. Keep questions clear and concise.
+  </Accordion>
+  
+  <Accordion title="Required Checkbox" icon="asterisk">
+    When checked, applicants must answer this question before submitting their application. The web form validation will prevent submission if required questions are not answered.
+  </Accordion>
+  
+  <Accordion title="Order Field" icon="list-ol">
+    Controls the sequence in which questions appear on the application form. Questions are displayed in ascending order (1, 2, 3, etc.).
+  </Accordion>
+</AccordionGroup>
+
+## Auto-Generated Fields
+
+The following fields are automatically set by the system:
+
+- **fieldname**: A unique identifier generated when the question is added (corresponds to the row's CDN)
+- **input_type**: Currently defaults to "Select" (checkbox-based yes/no questions)
+
+<Warning>
+Do not manually modify auto-generated fields as this may cause issues with data collection and processing.
+</Warning>
+
+## Next Steps
+
+After creating your question set:
+
+1. [Link the question set to a job opening](/guides/configuring-job-openings)
+2. Test the configuration with a sample application
+3. [Customize the web form appearance](/guides/customizing-web-forms)

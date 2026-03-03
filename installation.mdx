@@ -1,0 +1,224 @@
+---
+title: Installation
+description: Install ION Career on your Frappe/ERPNext instance
+---
+
+## Prerequisites
+
+Before installing ION Career, ensure you have:
+
+<AccordionGroup>
+  <Accordion title="Frappe Framework" icon="cube">
+    A working Frappe bench installation (version 14 or higher recommended)
+  </Accordion>
+  
+  <Accordion title="ERPNext" icon="building">
+    ERPNext installed with the HR module enabled (the app extends Job Opening and Job Applicant doctypes)
+  </Accordion>
+  
+  <Accordion title="System Access" icon="key">
+    Terminal access with permissions to run bench commands
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  ION Career adds custom fields to core ERPNext doctypes. Ensure you have database backups before installation.
+</Note>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Navigate to your bench directory">
+    Open a terminal and navigate to your Frappe bench directory:
+    
+    ```bash
+    cd $PATH_TO_YOUR_BENCH
+    ```
+    
+    Replace `$PATH_TO_YOUR_BENCH` with your actual bench path (e.g., `/home/frappe/frappe-bench`)
+  </Step>
+  
+  <Step title="Get the ION Career app">
+    Download the app from the repository using the bench CLI:
+    
+    ```bash
+    bench get-app $URL_OF_THIS_REPO --branch develop
+    ```
+    
+    Replace `$URL_OF_THIS_REPO` with the actual repository URL provided by your vendor or:
+    
+    ```bash
+    bench get-app https://github.com/your-org/ion_career --branch develop
+    ```
+    
+    <Note>
+      The `--branch develop` flag installs the development branch. Omit it for the stable release or specify a different branch/tag as needed.
+    </Note>
+  </Step>
+  
+  <Step title="Install the app on your site">
+    Install ION Career on your site:
+    
+    ```bash
+    bench --site your-site-name install-app ion_career
+    ```
+    
+    Replace `your-site-name` with your actual site name (e.g., `erp.mycompany.com`)
+    
+    The installation process will:
+    - Create the three custom doctypes (Job Question Set, Job Question, Job Applicant Question Answer)
+    - Install custom fields on Job Opening and Job Applicant
+    - Set up web forms for public job applications
+    - Install client and server scripts
+    - Configure document event hooks
+  </Step>
+  
+  <Step title="Migrate the database">
+    After installation, run migrations to ensure all changes are applied:
+    
+    ```bash
+    bench --site your-site-name migrate
+    ```
+  </Step>
+  
+  <Step title="Restart bench">
+    Restart your bench to load the new app:
+    
+    ```bash
+    bench restart
+    ```
+  </Step>
+  
+  <Step title="Verify installation">
+    Log in to your ERPNext instance and verify:
+    
+    - Navigate to **HR > Job Opening** and check for the "Job Question Set" field
+    - Go to **HR > Job Applicant** and look for the "Questions" tab
+    - Search for "Job Question Set" in the search bar to access the new doctype
+    
+    <Note>
+      If custom fields don't appear, try clearing cache with `bench --site your-site-name clear-cache`
+    </Note>
+  </Step>
+</Steps>
+
+## Post-Installation Setup
+
+### 1. Import Fixtures
+
+The app includes fixtures for custom fields, web forms, and scripts. These are automatically installed, but you can verify them:
+
+```bash
+bench --site your-site-name export-fixtures
+```
+
+### 2. Set Permissions
+
+Configure role permissions for the new doctypes:
+
+1. Go to **Role Permission Manager**
+2. Set permissions for **Job Question Set**:
+   - HR Manager: Full access
+   - HR User: Read access
+3. Set permissions for job applicant question viewing based on your organization's needs
+
+### 3. Configure Web Form Access
+
+If using the ION Job Application web form:
+
+1. Navigate to **Website > Web Form > ION Job Application**
+2. Enable "Published" to make it accessible
+3. Configure allowed domains and security settings
+4. Customize the form title and introduction text
+
+### 4. Test the Integration
+
+<Steps>
+  <Step title="Create a test question set">
+    Go to **HR > Job Question Set** and create a new set with sample questions
+  </Step>
+  
+  <Step title="Link to a job opening">
+    Create or edit a Job Opening and select your question set in the "Job Question Set" field
+  </Step>
+  
+  <Step title="Submit a test application">
+    Create a Job Applicant record and verify that the Questions tab appears with automated scoring
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Custom fields not appearing" icon="eye-slash">
+    Clear your cache and reload:
+    
+    ```bash
+    bench --site your-site-name clear-cache
+    bench --site your-site-name reload-doc
+    ```
+  </Accordion>
+  
+  <Accordion title="Permission errors" icon="ban">
+    Ensure your user role has permissions for the ION Career module. System Managers have full access by default.
+  </Accordion>
+  
+  <Accordion title="Fixture import failures" icon="triangle-exclamation">
+    Manually import fixtures:
+    
+    ```bash
+    bench --site your-site-name import-fixtures ion_career
+    ```
+  </Accordion>
+  
+  <Accordion title="Web form not loading questions" icon="circle-question">
+    Check that:
+    - The Job Opening has a Question Set linked
+    - The web form API endpoint `ion_career.api.get_job_questions` is accessible
+    - JavaScript console for any errors
+  </Accordion>
+</AccordionGroup>
+
+## Development Setup
+
+If you plan to contribute or customize the app, enable pre-commit hooks:
+
+<Steps>
+  <Step title="Navigate to the app directory">
+    ```bash
+    cd apps/ion_career
+    ```
+  </Step>
+  
+  <Step title="Install pre-commit">
+    Install pre-commit if not already installed:
+    
+    ```bash
+    pip install pre-commit
+    ```
+  </Step>
+  
+  <Step title="Enable pre-commit hooks">
+    ```bash
+    pre-commit install
+    ```
+  </Step>
+</Steps>
+
+The app uses these tools for code quality:
+- **ruff**: Python linting and formatting
+- **eslint**: JavaScript linting
+- **prettier**: Code formatting
+- **pyupgrade**: Python syntax modernization
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Configure custom fields, fixtures, and module settings
+  </Card>
+  
+  <Card title="Create Question Sets" icon="list-check">
+    Start building screening questions for your job openings
+  </Card>
+</CardGroup>

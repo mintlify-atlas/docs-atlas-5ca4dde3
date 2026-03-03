@@ -1,0 +1,54 @@
+---
+title: API Overview
+description: Complete API reference for ION Career Frappe app
+---
+
+## Available Endpoints
+
+The ION Career app provides the following API endpoints:
+
+### Job Questions API
+
+<Card title="Get Job Questions" icon="question" href="/api/get-job-questions">
+  Retrieve all questions associated with a specific job opening
+</Card>
+
+## Hooks & Event Handlers
+
+<CardGroup cols={2}>
+  <Card title="Document Events" icon="webhook" href="/api/hooks">
+    Configure hooks for Job Applicant document events
+  </Card>
+  
+  <Card title="Event Handlers" icon="code" href="/api/handlers">
+    Process job questions and validate applicant responses
+  </Card>
+</CardGroup>
+
+## DocTypes
+
+The app defines the following custom DocTypes:
+
+<CardGroup cols={3}>
+  <Card title="Job Question Set" icon="list" href="/api/doctypes/job-question-set">
+    Collection of questions for job openings
+  </Card>
+  
+  <Card title="Job Question" icon="circle-question" href="/api/doctypes/job-question">
+    Individual question definition
+  </Card>
+  
+  <Card title="Job Applicant Question Answer" icon="message" href="/api/doctypes/job-applicant-question-answer">
+    Applicant's answer to a job question
+  </Card>
+</CardGroup>
+
+## Authentication
+
+All API endpoints require Frappe authentication. Include appropriate session cookies or API keys in your requests.
+
+## Base URL
+
+```
+https://your-frappe-site.com/api/method/ion_career.api.{method_name}
+```

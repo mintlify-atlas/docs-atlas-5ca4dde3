@@ -1,0 +1,135 @@
+---
+title: Get Job Questions
+description: Retrieve questions associated with a job opening
+---
+
+## Endpoint
+
+```
+GET /api/method/ion_career.api.get_job_questions
+```
+
+## Description
+
+Retrieves all questions from the Job Question Set associated with a specific Job Opening. This endpoint is used to dynamically render job application forms with custom questions.
+
+## Parameters
+
+<ParamField query="job_opening" type="string" required>
+  The name/ID of the Job Opening document
+</ParamField>
+
+## Response
+
+Returns an array of question objects:
+
+<ResponseField name="message" type="array">
+  Array of question objects
+  
+  <Expandable title="Question Object">
+    <ResponseField name="question" type="string">
+      The question text to display to the applicant
+    </ResponseField>
+    
+    <ResponseField name="fieldname" type="string">
+      Internal field name for the question
+    </ResponseField>
+    
+    <ResponseField name="input_type" type="string">
+      Type of input field (e.g., "Checkbox", "Select")
+    </ResponseField>
+    
+    <ResponseField name="required" type="boolean">
+      Whether the question must be answered (1 or 0)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Request
+
+<CodeGroup>
+```python Python
+import frappe
+
+questions = frappe.call(
+    "ion_career.api.get_job_questions",
+    job_opening="Software Engineer - 2024"
+)
+
+for q in questions:
+    print(f"{q['question']} - Required: {q['required']}")
+```
+
+```javascript JavaScript
+fetch('/api/method/ion_career.api.get_job_questions?job_opening=Software Engineer - 2024')
+  .then(response => response.json())
+  .then(data => {
+    data.message.forEach(question => {
+      console.log(`${question.question} - Required: ${question.required}`);
+    });
+  });
+```
+
+```bash cURL
+curl -X GET "https://your-site.com/api/method/ion_career.api.get_job_questions?job_opening=Software%20Engineer%20-%202024" \
+  -H "Authorization: token api_key:api_secret"
+```
+</CodeGroup>
+
+## Example Response
+
+```json
+{
+  "message": [
+    {
+      "question": "Do you have 5+ years of Python experience?",
+      "fieldname": "python_experience",
+      "input_type": "Select",
+      "required": 1
+    },
+    {
+      "question": "Are you authorized to work in the US?",
+      "fieldname": "work_authorization",
+      "input_type": "Checkbox",
+      "required": 1
+    },
+    {
+      "question": "Do you have experience with Frappe Framework?",
+      "fieldname": "frappe_experience",
+      "input_type": "Select",
+      "required": 0
+    }
+  ]
+}
+```
+
+## Implementation
+
+The source code for this endpoint:
+
+```python
+import frappe
+
+@frappe.whitelist()
+def get_job_questions(job_opening):
+    jo = frappe.get_doc("Job Opening", job_opening)
+
+    qset_name = jo.custom_job_question_set
+    if not qset_name:
+        return []
+
+    qset = frappe.get_doc("Job Question Set", qset_name)
+
+    return [{
+        "question": q.question,
+        "fieldname": q.fieldname,
+        "input_type": q.input_type,
+        "required": q.required
+    } for q in qset.questions]
+```
+
+## Behavior
+
+- If the Job Opening has no associated Job Question Set, returns an empty array `[]`
+- Questions are returned in the order defined in the Job Question Set
+- The endpoint is whitelisted and accessible via REST API

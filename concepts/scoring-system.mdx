@@ -1,0 +1,295 @@
+---
+title: "Scoring System"
+description: "How ION Career calculates and interprets applicant scores"
+---
+
+## Overview
+
+ION Career automatically scores job applicants based on their answers to screening questions. The scoring system provides a simple 0-10 scale that helps HR teams quickly identify qualified candidates.
+
+## How Scoring Works
+
+The scoring algorithm is implemented in the `process_job_questions()` handler, which runs automatically after a Job Applicant is created.
+
+### Algorithm Steps
+
+<Steps>
+  <Step title="Parse JSON Answers">
+    Extract the applicant's answers from the `custom_job_question_answers` field:
+    
+    ```python handlers.py
+    answers = json.loads(doc.custom_job_question_answers)
+    ```
+  </Step>
+  
+  <Step title="Retrieve Question Set">
+    Fetch the question set linked to the job opening:
+    
+    ```python handlers.py
+    job_opening = doc.job_title
+    qset_name = frappe.db.get_value(
+        "Job Opening",
+        job_opening,
+        "custom_job_question_set"
+    )
+    qset = frappe.get_doc("Job Question Set", qset_name)
+    ```
+  </Step>
+  
+  <Step title="Count Positive Answers">
+    Iterate through questions and count "Yes" answers:
+    
+    ```python handlers.py
+    total_answered = 0
+    
+    for q in qset.questions:
+        if answers.get(q.fieldname) == "Yes":
+            total_answered += 1
+    ```
+  </Step>
+  
+  <Step title="Calculate Score">
+    Apply the scoring formula to normalize to 0-10 scale:
+    
+    ```python handlers.py
+    score_multiplier = 10 / len(qset.questions)
+    doc.custom_score = score_multiplier * total_answered
+    ```
+  </Step>
+  
+  <Step title="Save Score">
+    Persist the calculated score to the applicant record:
+    
+    ```python handlers.py
+    doc.save(ignore_permissions=True)
+    ```
+  </Step>
+</Steps>
+
+## Score Calculation Formula
+
+The scoring formula is straightforward:
+
+<Card title="Score Formula" icon="calculator">
+  ```
+  Score = (10 / Total Questions) × Number of "Yes" Answers
+  ```
+</Card>
+
+### Examples
+
+<AccordionGroup>
+  <Accordion title="Example 1: 5 Questions">
+    **Question Set:** 5 screening questions
+    
+    **Applicant Answers:**
+    - Question 1: Yes ✓
+    - Question 2: Yes ✓
+    - Question 3: No ✗
+    - Question 4: Yes ✓
+    - Question 5: Yes ✓
+    
+    **Calculation:**
+    ```
+    score_multiplier = 10 / 5 = 2
+    total_answered = 4
+    score = 2 × 4 = 8.0
+    ```
+    
+    **Result:** Score = **8.0 / 10**
+  </Accordion>
+  
+  <Accordion title="Example 2: 3 Questions">
+    **Question Set:** 3 screening questions
+    
+    **Applicant Answers:**
+    - Question 1: Yes ✓
+    - Question 2: No ✗
+    - Question 3: No ✗
+    
+    **Calculation:**
+    ```
+    score_multiplier = 10 / 3 ≈ 3.33
+    total_answered = 1
+    score = 3.33 × 1 ≈ 3.33
+    ```
+    
+    **Result:** Score = **3.33 / 10**
+  </Accordion>
+  
+  <Accordion title="Example 3: Perfect Score">
+    **Question Set:** 8 screening questions
+    
+    **Applicant Answers:** All "Yes" ✓
+    
+    **Calculation:**
+    ```
+    score_multiplier = 10 / 8 = 1.25
+    total_answered = 8
+    score = 1.25 × 8 = 10.0
+    ```
+    
+    **Result:** Score = **10.0 / 10** (Perfect)
+  </Accordion>
+</AccordionGroup>
+
+## Score Interpretation
+
+While the scoring system is simple, here's a general guide for interpreting scores:
+
+<CardGroup cols={3}>
+  <Card title="High Qualified" icon="star" color="#16a34a">
+    **8.0 - 10.0**
+    
+    Answered most or all screening questions positively. Strong match for the position.
+  </Card>
+  
+  <Card title="Moderately Qualified" icon="star-half" color="#eab308">
+    **5.0 - 7.9**
+    
+    Answered some screening questions positively. May be worth interviewing depending on other factors.
+  </Card>
+  
+  <Card title="Less Qualified" icon="star-half-stroke" color="#dc2626">
+    **0.0 - 4.9**
+    
+    Answered few screening questions positively. May not meet basic requirements.
+  </Card>
+</CardGroup>
+
+<Warning>
+Scores should be used as one factor in the hiring decision, not the sole determining factor. Consider resumes, experience, and other qualifications.
+</Warning>
+
+## Code Implementation
+
+Here's the complete scoring implementation from `handlers.py`:
+
+```python handlers.py
+import json
+import frappe
+
+@frappe.whitelist()
+def process_job_questions(doc, method):
+    # Exit if no answers provided
+    if not doc.custom_job_question_answers:
+        return
+
+    # Parse JSON answers from web form
+    answers = json.loads(doc.custom_job_question_answers)
+
+    # Get the question set for this job opening
+    job_opening = doc.job_title
+    qset_name = frappe.db.get_value(
+        "Job Opening",
+        job_opening,
+        "custom_job_question_set"
+    )
+
+    if not qset_name:
+        return
+
+    qset = frappe.get_doc("Job Question Set", qset_name)
+
+    # Count "Yes" answers and create answer records
+    total_answered = 0
+
+    for q in qset.questions:
+        # Create structured answer record
+        doc.append("custom_question_answers", {
+            "question": q.question,
+            "fieldname": q.fieldname,
+            "answer": answers.get(q.fieldname),
+            "job_opening": job_opening
+        })
+
+        # Count "Yes" answers for scoring
+        if answers.get(q.fieldname) == "Yes":
+            total_answered += 1
+
+    # Calculate final score (0-10 scale)
+    score_multiplier = 10 / len(qset.questions)
+    doc.custom_score = score_multiplier * total_answered
+
+    # Save the applicant with score
+    doc.save(ignore_permissions=True)
+```
+
+## Validation Logic
+
+Before scoring, the system validates that required questions are answered:
+
+```python handlers.py
+def validate(doc, method):
+    if not doc.custom_job_question_answers:
+        return
+
+    answers = json.loads(doc.custom_job_question_answers)
+
+    qset_name = frappe.db.get_value(
+        "Job Opening",
+        doc.job_opening,
+        "custom_job_question_set"
+    )
+
+    qset = frappe.get_doc("Job Question Set", qset_name)
+
+    # Check each required question has an answer
+    for q in qset.questions:
+        if q.required and q.fieldname not in answers:
+            frappe.throw(
+                f"Missing answer for required question: {q.question}"
+            )
+```
+
+<Info>
+This validation runs during web form submission, preventing incomplete applications.
+</Info>
+
+## Scoring Characteristics
+
+<ResponseField name="Linear Scale">
+  The scoring is perfectly linear - each "Yes" answer contributes equally to the total score.
+</ResponseField>
+
+<ResponseField name="Question Agnostic">
+  All questions have equal weight. There's no distinction between more or less important questions.
+</ResponseField>
+
+<ResponseField name="Binary Evaluation">
+  Only "Yes" answers count toward the score. "No" answers contribute nothing.
+</ResponseField>
+
+<ResponseField name="Automatic Calculation">
+  Scores are calculated automatically when the application is submitted - no manual intervention needed.
+</ResponseField>
+
+<ResponseField name="Read-Only Display">
+  Scores are stored in a read-only field, preventing manual manipulation.
+</ResponseField>
+
+## Customization Opportunities
+
+While the current implementation is simple, here are ways it could be extended:
+
+<CardGroup cols={2}>
+  <Card title="Weighted Questions" icon="weight-hanging">
+    Add a weight field to Job Question and multiply by weight when scoring
+  </Card>
+  
+  <Card title="Different Answer Types" icon="list-check">
+    Support multiple choice or numeric answers with different point values
+  </Card>
+  
+  <Card title="Passing Threshold" icon="gauge-high">
+    Configure minimum score required to advance in hiring process
+  </Card>
+  
+  <Card title="Category Scores" icon="layer-group">
+    Group questions into categories (e.g., "Technical", "Experience") with separate sub-scores
+  </Card>
+</CardGroup>
+
+<Tip>
+To implement custom scoring logic, modify the `process_job_questions()` function in `handlers.py`.
+</Tip>
